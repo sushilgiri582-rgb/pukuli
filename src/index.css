@@ -139,6 +139,27 @@
   animation: steamRise 4.5s ease-in-out infinite 2.6s;
 }
 
+@keyframes treeRegalTurn {
+  0%, 100% {
+    transform: perspective(1400px) rotateY(-5.5deg);
+  }
+  50% {
+    transform: perspective(1400px) rotateY(5.5deg);
+  }
+}
+
+.animate-tree-regal-turn {
+  animation: treeRegalTurn 16s ease-in-out infinite;
+}
+
+.gift-swipe-track::-webkit-scrollbar {
+  display: none;
+}
+.gift-swipe-track {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Gentle custom scroll inside long gift cards (mobile) */
 .gift-card-scroll::-webkit-scrollbar {
   width: 4px;
@@ -156,7 +177,8 @@
   .animate-candle,
   .animate-steam-1,
   .animate-steam-2,
-  .animate-steam-3 {
+  .animate-steam-3,
+  .animate-tree-regal-turn {
     animation: none !important;
   }
   .bulb-light {

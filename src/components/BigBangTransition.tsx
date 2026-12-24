@@ -2,6 +2,7 @@ import { TIMELINE_MARKERS } from '../data/scenes';
 
 interface BigBangTransitionProps {
   progress: number;
+  reducedMotion: boolean;
 }
 
 function clamp01(v: number): number {
@@ -14,139 +15,170 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Optical cinema layer accompanying the 3D WebGL Big Bang particle explosion:
- * 1) Cosmic light convergence into a luminous pinpoint singularity
- * 2) Expanding warm-gold shockwave ring + anamorphic horizontal lens flare
- * 3) Soft golden wash opening smoothly into the illuminated Christmas cottage
+ * Full-screen massive Big Bang cosmic explosion optical layer synchronized with:
+ * - Two colliding universes impact peak
+ * - Triple expanding shockwave rings (blazing ivory-gold, deep cosmic blue, outer amber halo)
+ * - Dual counter-rotating volumetric light rays
+ * - Anamorphic horizontal cinema lens flare & brief blinding supernova birth flash
  */
-export function BigBangTransition({ progress }: BigBangTransitionProps) {
-  const { bigBangConvergeStart, bigBangBurstPeak, bigBangEnd } = TIMELINE_MARKERS;
-  if (progress < bigBangConvergeStart - 0.01 || progress > bigBangEnd + 0.03) {
+export function BigBangTransition({ progress, reducedMotion }: BigBangTransitionProps) {
+  const { collisionStart, collisionImpact, bigBangPeak, bigBangEnd } = TIMELINE_MARKERS;
+  if (progress < collisionStart + 0.04 || progress > bigBangEnd + 0.04) {
     return null;
   }
 
-  // Phase 1: Inward convergence toward singularity
-  const convergeT = smoothstep(bigBangConvergeStart, bigBangBurstPeak, progress);
-  // Phase 2: Outward burst & golden wash fade into cottage sanctuary
-  const expandT = smoothstep(bigBangBurstPeak, bigBangEnd, progress);
+  const buildT = smoothstep(collisionStart + 0.04, bigBangPeak, progress);
+  const expandT = smoothstep(bigBangPeak, bigBangEnd + 0.02, progress);
   const overallFade =
-    smoothstep(bigBangConvergeStart, bigBangConvergeStart + 0.02, progress) *
-    (1 - smoothstep(bigBangBurstPeak + 0.015, bigBangEnd + 0.015, progress));
+    smoothstep(collisionStart + 0.04, collisionImpact, progress) *
+    (1 - smoothstep(bigBangPeak + 0.02, bigBangEnd + 0.02, progress));
 
-  // Sharp brilliant flash right at peak burst
+  // Intense full-screen blinding golden-white supernova detonation flash
   const flashPeak =
-    Math.exp(-Math.pow((progress - bigBangBurstPeak) / 0.022, 2)) * 0.96;
+    Math.exp(-Math.pow((progress - bigBangPeak) / 0.028, 2)) * 1.0;
 
-  // Expanding shockwave ring diameter & thinness
-  const ringScale = 0.08 + Math.pow(expandT, 0.72) * 3.8;
-  const ringOpacity = (1 - smoothstep(0.05, 0.95, expandT)) * smoothstep(bigBangBurstPeak - 0.008, bigBangBurstPeak + 0.01, progress);
+  // Triple expanding shockwave ring radii
+  const ring1Scale = 0.08 + Math.pow(expandT, 0.65) * 5.2;
+  const ring2Scale = 0.06 + Math.pow(Math.max(0, expandT - 0.04), 0.72) * 4.3;
+  const ring3Scale = 0.05 + Math.pow(Math.max(0, expandT - 0.09), 0.78) * 3.6;
 
-  // Singularity core size grows tightly during convergence then blooms outward
-  const coreScale = progress < bigBangBurstPeak
-    ? 0.25 + Math.pow(convergeT, 2) * 1.15
-    : 1.4 + expandT * 5.2;
+  const ringBaseOpacity =
+    smoothstep(collisionImpact - 0.005, bigBangPeak + 0.01, progress) *
+    (1 - smoothstep(0.18, 1.0, expandT));
 
-  // Anamorphic cinema light streak
-  const streakScaleX = 0.12 + convergeT * 0.9 + expandT * 1.9;
+  // Colossal horizontal anamorphic streak
+  const streakScaleX = 0.25 + buildT * 1.1 + expandT * 2.2;
   const streakOpacity =
-    smoothstep(bigBangConvergeStart + 0.015, bigBangBurstPeak, progress) *
-    (1 - smoothstep(bigBangBurstPeak + 0.005, bigBangEnd - 0.005, progress));
+    smoothstep(collisionStart + 0.06, bigBangPeak, progress) *
+    (1 - smoothstep(bigBangPeak + 0.015, bigBangEnd, progress));
+
+  // Subtle brief impact tremor right on collision burst
+  const shakeEnv = reducedMotion
+    ? 0
+    : Math.exp(-Math.pow((progress - bigBangPeak) / 0.016, 2));
+  const shakeX = Math.sin(progress * 920) * 10 * shakeEnv;
+  const shakeY = Math.cos(progress * 1140) * 7 * shakeEnv;
 
   return (
     <div
-      className="fixed inset-0 z-[5] pointer-events-none overflow-hidden"
+      className="fixed inset-0 z-[6] pointer-events-none overflow-hidden"
+      style={{
+        transform: `translate(${shakeX}px, ${shakeY}px)`,
+        willChange: 'transform',
+      }}
       aria-hidden="true"
     >
-      {/* Subtle dark cosmic pinch right before singularity burst */}
+      {/* Volumetric golden-white light rays sweeping full screen */}
       <div
-        className="absolute inset-0"
+        className="absolute left-1/2 top-1/2 w-[180vmax] h-[180vmax]"
         style={{
-          opacity: convergeT * (1 - expandT) * 0.45,
+          opacity: overallFade * (0.38 + expandT * 0.62),
+          transform: `translate(-50%, -50%) scale(${0.5 + expandT * 1.1}) rotate(${expandT * 22}deg)`,
           background:
-            'radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 14%, rgba(3,4,10,0.88) 78%)',
-        }}
-      />
-
-      {/* Luminous expanding cosmic rays */}
-      <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[160vmax] h-[160vmax]"
-        style={{
-          opacity: overallFade * (0.28 + expandT * 0.45),
-          transform: `translate(-50%, -50%) scale(${0.45 + expandT * 0.9}) rotate(${expandT * 14}deg)`,
-          background:
-            'repeating-conic-gradient(from 0deg, rgba(255,232,182,0.22) 0deg 3deg, rgba(255,205,120,0.03) 3deg 11deg, rgba(255,245,220,0.16) 11deg 13deg, rgba(0,0,0,0) 13deg 24deg)',
+            'repeating-conic-gradient(from 0deg, rgba(255,244,214,0.34) 0deg 3.5deg, rgba(96,158,255,0.12) 3.5deg 7deg, rgba(0,0,0,0) 7deg 18deg)',
           maskImage:
-            'radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 28%, rgba(0,0,0,0) 64%)',
+            'radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 32%, rgba(0,0,0,0) 68%)',
           WebkitMaskImage:
-            'radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 28%, rgba(0,0,0,0) 64%)',
+            'radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 32%, rgba(0,0,0,0) 68%)',
           mixBlendMode: 'screen',
         }}
       />
 
-      {/* Primary champagne-gold expanding shockwave ring */}
+      {/* Counter-rotating deep blue cosmic energy rays */}
+      <div
+        className="absolute left-1/2 top-1/2 w-[170vmax] h-[170vmax]"
+        style={{
+          opacity: overallFade * (0.28 + expandT * 0.48),
+          transform: `translate(-50%, -50%) scale(${0.45 + expandT * 1.0}) rotate(${-expandT * 18}deg)`,
+          background:
+            'repeating-conic-gradient(from 12deg, rgba(105,168,255,0.28) 0deg 4deg, rgba(255,212,128,0.14) 4deg 8deg, rgba(0,0,0,0) 8deg 24deg)',
+          maskImage:
+            'radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 38%, rgba(0,0,0,0) 72%)',
+          WebkitMaskImage:
+            'radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 38%, rgba(0,0,0,0) 72%)',
+          mixBlendMode: 'screen',
+        }}
+      />
+
+      {/* Shockwave Ring 1: Blazing Golden-White Leading Blast Front */}
       <div
         className="absolute left-1/2 top-1/2 rounded-full"
         style={{
-          width: '48vmin',
-          height: '48vmin',
-          opacity: ringOpacity * 0.88,
-          transform: `translate(-50%, -50%) scale(${ringScale})`,
-          border: '2px solid rgba(255,238,200,0.82)',
+          width: '44vmin',
+          height: '44vmin',
+          opacity: ringBaseOpacity * 0.96,
+          transform: `translate(-50%, -50%) scale(${ring1Scale})`,
+          border: '3px solid rgba(255,247,224,0.95)',
           boxShadow:
-            '0 0 42px rgba(240,185,96,0.68), inset 0 0 36px rgba(255,220,152,0.45)',
+            '0 0 68px rgba(255,204,108,0.85), inset 0 0 54px rgba(255,232,174,0.62)',
           mixBlendMode: 'screen',
         }}
       />
 
-      {/* Secondary soft sapphire-gold cosmic wave trailing behind */}
+      {/* Shockwave Ring 2: Deep Electric Sapphire Cosmic Energy Wave */}
       <div
         className="absolute left-1/2 top-1/2 rounded-full"
         style={{
-          width: '40vmin',
-          height: '40vmin',
-          opacity: ringOpacity * 0.56,
-          transform: `translate(-50%, -50%) scale(${Math.max(0.05, ringScale * 0.72)})`,
-          border: '1.5px solid rgba(205,226,255,0.65)',
-          boxShadow: '0 0 32px rgba(155,198,255,0.38)',
+          width: '42vmin',
+          height: '42vmin',
+          opacity: ringBaseOpacity * 0.85,
+          transform: `translate(-50%, -50%) scale(${ring2Scale})`,
+          border: '2.5px solid rgba(110,178,255,0.9)',
+          boxShadow:
+            '0 0 72px rgba(64,132,255,0.75), inset 0 0 48px rgba(118,184,255,0.45)',
           mixBlendMode: 'screen',
         }}
       />
 
-      {/* Anamorphic cinema horizontal lens streak */}
+      {/* Shockwave Ring 3: Fiery Molten Atmospheric Energy Echo */}
+      <div
+        className="absolute left-1/2 top-1/2 rounded-full"
+        style={{
+          width: '38vmin',
+          height: '38vmin',
+          opacity: ringBaseOpacity * 0.78,
+          transform: `translate(-50%, -50%) scale(${ring3Scale})`,
+          border: '2.5px solid rgba(255,148,54,0.88)',
+          boxShadow: '0 0 68px rgba(255,108,32,0.72), inset 0 0 42px rgba(255,168,72,0.42)',
+          mixBlendMode: 'screen',
+        }}
+      />
+
+      {/* Colossal horizontal anamorphic cinema lens flare */}
       <div
         className="absolute left-1/2 top-1/2"
         style={{
-          width: '90vw',
-          height: '18vh',
-          opacity: streakOpacity * 0.82,
+          width: '100vw',
+          height: '22vh',
+          opacity: streakOpacity * 0.92,
           transform: `translate(-50%, -50%) scaleX(${streakScaleX})`,
           background:
-            'radial-gradient(ellipse at center, rgba(255,250,238,0.92) 0%, rgba(255,212,138,0.52) 22%, rgba(220,158,68,0.14) 55%, rgba(0,0,0,0) 78%)',
+            'radial-gradient(ellipse at center, rgba(255,253,245,0.98) 0%, rgba(255,212,126,0.74) 18%, rgba(255,124,48,0.34) 36%, rgba(86,154,255,0.3) 56%, rgba(0,0,0,0) 78%)',
           mixBlendMode: 'screen',
         }}
       />
 
-      {/* Brilliant singularity core */}
+      {/* Singularity detonation core */}
       <div
         className="absolute left-1/2 top-1/2 rounded-full"
         style={{
-          width: '18vmin',
-          height: '18vmin',
+          width: '28vmin',
+          height: '28vmin',
           opacity: overallFade,
-          transform: `translate(-50%, -50%) scale(${coreScale})`,
+          transform: `translate(-50%, -50%) scale(${0.35 + Math.pow(buildT, 2) * 1.45 + expandT * 5.5})`,
           background:
-            'radial-gradient(circle, rgba(255,255,250,1) 0%, rgba(255,234,188,0.88) 20%, rgba(235,172,82,0.44) 48%, rgba(18,12,8,0) 76%)',
+            'radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,232,178,0.95) 22%, rgba(255,136,52,0.52) 42%, rgba(92,158,255,0.42) 60%, rgba(12,18,38,0) 80%)',
           mixBlendMode: 'screen',
         }}
       />
 
-      {/* Full-frame golden-ivory burst peak dissolving seamlessly into the cottage */}
+      {/* Full-screen blinding golden-white supernova flash dissolving into the newly born universe */}
       <div
         className="absolute inset-0"
         style={{
-          opacity: flashPeak,
+          opacity: flashPeak * 0.92,
           background:
-            'radial-gradient(circle at 50% 50%, #FFFDF8 0%, rgba(255,234,192,0.92) 38%, rgba(212,154,72,0.55) 78%, rgba(26,15,8,0.22) 100%)',
+            'radial-gradient(circle at 50% 50%, #FFFFFF 0%, rgba(255,236,196,0.94) 32%, rgba(255,152,68,0.56) 60%, rgba(120,178,255,0.42) 82%, rgba(22,34,74,0.32) 100%)',
         }}
       />
     </div>

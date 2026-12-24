@@ -218,12 +218,36 @@ export function CottageLightsOverlay({
           );
         })}
 
-        {/* Gentle warm film vignette for cinematic contrast with 3D gifts & tree */}
+        {/* Gentle warm film vignette for cinematic contrast with tree & gifts */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
               'radial-gradient(ellipse at 50% 54%, rgba(0,0,0,0) 44%, rgba(5,3,2,0.52) 100%)',
+          }}
+        />
+      </div>
+
+      {/* Photorealistic luxury pine garland swag with silk gold ribbons, crimson baubles & fairy lights draped across top */}
+      <div
+        className="fixed inset-x-0 top-0 pointer-events-none flex justify-center overflow-hidden"
+        style={{
+          height: 'clamp(140px, 26vh, 300px)',
+          opacity: Math.min(1, opacity * 0.94),
+        }}
+      >
+        <img
+          src={SCENE_ASSETS.festiveGarlandSwag}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-top select-none"
+          style={{
+            mixBlendMode: 'lighten',
+            filter: 'brightness(0.95) contrast(1.06)',
+            maskImage:
+              'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.78) 52%, rgba(0,0,0,0) 100%)',
+            WebkitMaskImage:
+              'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.78) 52%, rgba(0,0,0,0) 100%)',
           }}
         />
       </div>

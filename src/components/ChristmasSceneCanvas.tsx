@@ -1,57 +1,85 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GIFTS, Language, UI_COPY } from '../data/gifts';
 import { TIMELINE_MARKERS } from '../data/scenes';
-import { createChristmasTree } from '../three/createChristmasTree';
-import { createGiftBoxes } from '../three/createGiftBoxes';
 import { createSnowflakeTexture } from '../three/proceduralTextures';
 
 interface ChristmasSceneCanvasProps {
   progressRef: React.MutableRefObject<number>;
-  selectedGiftId: number | null;
-  openedGiftIds: Set<number>;
   reducedMotion: boolean;
-  language: Language;
-  onSelectGift: (giftId: number) => void;
 }
 
-const _camTargetPos = new THREE.Vector3();
-const _camTargetLook = new THREE.Vector3();
-const _currentLook = new THREE.Vector3(0, 1.35, -1.2);
-const _pointer = new THREE.Vector2();
-const _raycaster = new THREE.Raycaster();
+function createSpiralGalaxyPoints(
+  count: number,
+  radius: number,
+  colorCoreHex: string,
+  colorArmHex: string,
+  spriteTex: THREE.CanvasTexture
+): THREE.Points {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const core = new THREE.Color(colorCoreHex);
+  const arm = new THREE.Color(colorArmHex);
+  const temp = new THREE.Color();
 
+  const branches = 3;
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const r = Math.pow(Math.random(), 1.45) * radius;
+    const branchAngle = ((i % branches) / branches) * Math.PI * 2;
+    const spinAngle = r * 1.15;
+    const spread = (1 - r / radius) * 0.65 + 0.25;
+    const randomX = (Math.random() - 0.5) * spread * Math.pow(r / radius + 0.2, 0.7) * 1.6;
+    const randomY = (Math.random() - 0.5) * spread * 0.62;
+    const randomZ = (Math.random() - 0.5) * spread * Math.pow(r / radius + 0.2, 0.7) * 1.6;
+
+    positions[i3] = Math.cos(branchAngle + spinAngle) * r + randomX;
+    positions[i3 + 1] = randomY;
+    positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * r + randomZ;
+
+    temp.copy(core).lerp(arm, Math.min(1, r / radius));
+    const bright = 0.75 + Math.random() * 0.25;
+    colors[i3] = temp.r * bright;
+    colors[i3 + 1] = temp.g * bright;
+    colors[i3 + 2] = temp.b * bright;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.22,
+    map: spriteTex,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  return new THREE.Points(geo, mat);
+}
+
+/**
+ * Pure WebGL cosmic effects canvas:
+ * - Intro parallax starfield
+ * - Atmospheric 3D snowfall across clouds/village/cottage exterior
+ * - Two colliding 3D spiral galaxies (golden-amber & deep sapphire)
+ * - Massive 1,150-particle Big Bang supernova burst
+ * - First-person hyper-flight streaming warp stars into the newly born universe
+ *
+ * Automatically pauses drawing once the visitor reaches the calm photorealistic cottage & vertical gift gallery.
+ */
 export function ChristmasSceneCanvas({
   progressRef,
-  selectedGiftId,
-  openedGiftIds,
   reducedMotion,
-  language,
-  onSelectGift,
 }: ChristmasSceneCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [webglUnavailable, setWebglUnavailable] = useState(false);
-
-  // Store latest React state/callbacks in refs so the Three.js loop never tears down
-  const stateRef = useRef({
-    selectedGiftId,
-    openedGiftIds,
-    reducedMotion,
-    onSelectGift,
-  });
-  stateRef.current = {
-    selectedGiftId,
-    openedGiftIds,
-    reducedMotion,
-    onSelectGift,
-  };
+  const reducedMotionRef = useRef(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    // Detect software WebGL once to cap rendering cost without changing scene content
     const isSoftwareGl = (() => {
       try {
         const probe = document.createElement('canvas');
@@ -75,89 +103,31 @@ export function ChristmasSceneCanvas({
         powerPreference: 'high-performance',
       });
     } catch {
-      setWebglUnavailable(true);
       return;
     }
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
 
     const canvas = renderer.domElement;
     canvas.style.display = 'block';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
-    canvas.setAttribute('aria-label', 'Interactive 3D Christmas tree and gift collection');
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
-
-    // Studio environment map for rich gold/brass/ornament/ribbon PBR reflections
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
-    pmremGenerator.dispose();
-
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 120);
-    camera.position.set(0, 1.85, 6.2);
-    camera.lookAt(_currentLook);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 160);
+    camera.position.set(0, 1.1, 6.2);
+    camera.lookAt(0, 1.1, -2);
 
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const snowTex = createSnowflakeTexture();
 
-    // Balanced warm/cool cottage lighting rig
-    const hemiLight = new THREE.HemisphereLight('#9DB9D8', '#3F2716', 0.85);
-    scene.add(hemiLight);
-
-    // Warm key light from upper front-left matching fireplace/chandelier direction
-    const keyLight = new THREE.DirectionalLight('#FFE2BA', 1.65);
-    keyLight.position.set(-4.5, 6.8, 5.2);
-    if (!isSoftwareGl) {
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 22;
-      keyLight.shadow.camera.left = -5;
-      keyLight.shadow.camera.right = 5;
-      keyLight.shadow.camera.top = 5;
-      keyLight.shadow.camera.bottom = -3;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.025;
-    }
-    scene.add(keyLight);
-
-    // Soft cool rim light coming from tall snowy back window
-    const rimLight = new THREE.DirectionalLight('#9FC1EC', 0.9);
-    rimLight.position.set(1.5, 4.2, -6.5);
-    scene.add(rimLight);
-
-    // Flickering warm hearth point light from stone fireplace on the left
-    const hearthLight = new THREE.PointLight('#FFA44A', 12, 16, 1.8);
-    hearthLight.position.set(-3.4, 1.25, 0.6);
-    scene.add(hearthLight);
-
-    // Subtle warm golden tree bounce light illuminating upper pine boughs & gifts
-    const treeGlowLight = new THREE.PointLight('#FFCD75', 0, 10, 1.8);
-    treeGlowLight.position.set(0, 1.9, -1.8);
-    scene.add(treeGlowLight);
-
-    // Invisible shadow-catcher plane at floor level so 3D tree & gifts cast real grounding shadows on the cottage oak floor
-    const floorShadowGeo = new THREE.PlaneGeometry(16, 16);
-    const floorShadowMat = new THREE.ShadowMaterial({ opacity: 0.36 });
-    const floorShadow = new THREE.Mesh(floorShadowGeo, floorShadowMat);
-    floorShadow.rotation.x = -Math.PI / 2;
-    floorShadow.position.y = 0;
-    floorShadow.receiveShadow = true;
-    scene.add(floorShadow);
-
-    // --- 1. 3D Deep Space Parallax Starfield (visible 0.00 -> 0.38) ---
-    const starCount = 720;
+    // 1. Intro Parallax Starfield
+    const starCount = 680;
     const starPositions = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
@@ -175,7 +145,6 @@ export function ChristmasSceneCanvas({
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
-    const snowTex = createSnowflakeTexture();
     const starMat = new THREE.PointsMaterial({
       size: 0.14,
       map: snowTex,
@@ -188,7 +157,7 @@ export function ChristmasSceneCanvas({
     const starField = new THREE.Points(starGeo, starMat);
     scene.add(starField);
 
-    // --- 2. 3D Drifting Atmospheric Snowfall (visible 0.34 -> 0.80) ---
+    // 2. Atmospheric 3D Snowfall
     const snowCount = 340;
     const snowPositions = new Float32Array(snowCount * 3);
     const snowSpeeds = new Float32Array(snowCount);
@@ -214,8 +183,19 @@ export function ChristmasSceneCanvas({
     const snowPoints = new THREE.Points(snowGeo, snowMat);
     scene.add(snowPoints);
 
-    // --- 2b. 3D Big Bang Cosmic Particle Burst (visible during 0.695 -> 0.825) ---
-    const burstCount = 640;
+    // 3. Two Colliding 3D Spiral Galaxies
+    const galaxyLeft = createSpiralGalaxyPoints(460, 4.6, '#FFF7E4', '#E6A84C', snowTex);
+    galaxyLeft.rotation.set(0.65, 0.2, 0.45);
+    galaxyLeft.visible = false;
+    scene.add(galaxyLeft);
+
+    const galaxyRight = createSpiralGalaxyPoints(460, 4.6, '#F2F7FF', '#4D8CFF', snowTex);
+    galaxyRight.rotation.set(-0.55, -0.25, -0.38);
+    galaxyRight.visible = false;
+    scene.add(galaxyRight);
+
+    // 4. Massive 1,150-Particle 3D Big Bang Burst
+    const burstCount = 1150;
     const burstPositions = new Float32Array(burstCount * 3);
     const burstDirs = new Float32Array(burstCount * 3);
     const burstSpeeds = new Float32Array(burstCount);
@@ -229,15 +209,17 @@ export function ChristmasSceneCanvas({
       const dz = Math.cos(phi);
       burstDirs[i3] = dx;
       burstDirs[i3 + 1] = dy;
-      burstDirs[i3 + 2] = dz * 1.15;
-      burstPositions[i3] = dx * 0.2;
-      burstPositions[i3 + 1] = dy * 0.2;
-      burstPositions[i3 + 2] = -2.2 + dz * 0.2;
-      burstSpeeds[i] = 1.8 + Math.random() * 14.5;
-
-      const paletteRoll = Math.random();
+      burstDirs[i3 + 2] = dz * 1.35;
+      burstSpeeds[i] = 2.4 + Math.pow(Math.random(), 0.7) * 20;
+      const roll = Math.random();
       const c = new THREE.Color(
-        paletteRoll < 0.45 ? '#FFF5DE' : paletteRoll < 0.82 ? '#E8BE72' : '#B9D4FF'
+        roll < 0.28
+          ? '#FFF8EB'
+          : roll < 0.54
+          ? '#F4BD63'
+          : roll < 0.78
+          ? '#FF8A38'
+          : '#64A4FF'
       );
       burstColors[i3] = c.r;
       burstColors[i3 + 1] = c.g;
@@ -247,7 +229,7 @@ export function ChristmasSceneCanvas({
     burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPositions, 3));
     burstGeo.setAttribute('color', new THREE.BufferAttribute(burstColors, 3));
     const burstMat = new THREE.PointsMaterial({
-      size: 0.22,
+      size: 0.25,
       map: snowTex,
       vertexColors: true,
       transparent: true,
@@ -259,69 +241,40 @@ export function ChristmasSceneCanvas({
     burstPoints.visible = false;
     scene.add(burstPoints);
 
-    // --- 3. Composite Growing 3D Christmas Tree ---
-    const treeRig = createChristmasTree(maxAniso);
-    treeRig.root.position.set(0, 0, -2.65);
-    scene.add(treeRig.root);
-
-    // --- 4. Five Distinct Stationary Luxury 3D Gift Boxes ---
-    const giftsRig = createGiftBoxes(GIFTS, maxAniso);
-    giftsRig.root.position.set(0, 0, 0.25);
-    scene.add(giftsRig.root);
-
-    // Interaction / Raycasting state
-    let hoveredGiftId: number | null = null;
-    let lastMoveCheck = 0;
-    let pointerDownPos = { x: 0, y: 0 };
-
-    const updatePointer = (clientX: number, clientY: number) => {
-      const rect = canvas.getBoundingClientRect();
-      _pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      _pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    };
-
-    const pickGift = (clientX: number, clientY: number): number | null => {
-      const p = progressRef.current;
-      if (p < TIMELINE_MARKERS.bigBangEnd) return null;
-      updatePointer(clientX, clientY);
-      _raycaster.setFromCamera(_pointer, camera);
-      const hits = _raycaster.intersectObjects(giftsRig.hitProxies, false);
-      if (hits.length > 0) {
-        return Number(hits[0].object.userData.giftId) || null;
-      }
-      return null;
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (stateRef.current.selectedGiftId !== null) {
-        if (hoveredGiftId !== null) {
-          hoveredGiftId = null;
-          canvas.style.cursor = 'default';
-        }
-        return;
-      }
-      const now = performance.now();
-      if (now - lastMoveCheck < 45) return;
-      lastMoveCheck = now;
-      const picked = pickGift(e.clientX, e.clientY);
-      hoveredGiftId = picked;
-      canvas.style.cursor = picked !== null ? 'pointer' : 'default';
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      if (stateRef.current.selectedGiftId !== null) return;
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
-      if (dx * dx + dy * dy > 100) return; // ignore drags/scroll gestures
-      const picked = pickGift(e.clientX, e.clientY);
-      if (picked !== null) {
-        stateRef.current.onSelectGift(picked);
-      }
-    };
+    // 5. First-Person High-Speed Warp Flight Stars
+    const warpCount = 820;
+    const warpPositions = new Float32Array(warpCount * 3);
+    const warpColors = new Float32Array(warpCount * 3);
+    const warpSpeeds = new Float32Array(warpCount);
+    for (let i = 0; i < warpCount; i++) {
+      const i3 = i * 3;
+      const angle = Math.random() * Math.PI * 2;
+      const rad = 1.4 + Math.pow(Math.random(), 0.65) * 16;
+      warpPositions[i3] = Math.cos(angle) * rad;
+      warpPositions[i3 + 1] = Math.sin(angle) * rad * 0.78;
+      warpPositions[i3 + 2] = -Math.random() * 88 + 6;
+      warpSpeeds[i] = 16 + Math.random() * 28;
+      const roll = Math.random();
+      const c = new THREE.Color(roll < 0.45 ? '#FFF6E3' : roll < 0.78 ? '#9AC6FF' : '#F3C06E');
+      warpColors[i3] = c.r;
+      warpColors[i3 + 1] = c.g;
+      warpColors[i3 + 2] = c.b;
+    }
+    const warpGeo = new THREE.BufferGeometry();
+    warpGeo.setAttribute('position', new THREE.BufferAttribute(warpPositions, 3));
+    warpGeo.setAttribute('color', new THREE.BufferAttribute(warpColors, 3));
+    const warpMat = new THREE.PointsMaterial({
+      size: 0.24,
+      map: snowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const warpPoints = new THREE.Points(warpGeo, warpMat);
+    warpPoints.visible = false;
+    scene.add(warpPoints);
 
     const onResize = () => {
       const w = container.clientWidth || window.innerWidth;
@@ -330,29 +283,8 @@ export function ChristmasSceneCanvas({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
-
-    let contextLost = false;
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      contextLost = true;
-    };
-    const onContextRestored = () => {
-      contextLost = false;
-    };
-
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
     window.addEventListener('resize', onResize);
 
-    // Pre-warm shaders on hardware GPUs
-    if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
-    }
-
-    // Software WebGL safe pacing helper
     let frameId = 0;
     let disposed = false;
     function afterDraw(cb: () => void) {
@@ -377,6 +309,7 @@ export function ChristmasSceneCanvas({
 
     const clock = new THREE.Clock();
     let elapsed = 0;
+    let clearedAfterArrival = false;
 
     function tick() {
       if (disposed) return;
@@ -384,11 +317,39 @@ export function ChristmasSceneCanvas({
       elapsed += dt;
 
       const p = progressRef.current;
-      const { selectedGiftId: selId, openedGiftIds: opened, reducedMotion: rm } = stateRef.current;
+      const rm = reducedMotionRef.current;
+      const {
+        collisionStart,
+        collisionImpact,
+        bigBangPeak,
+        bigBangEnd,
+        flightStart,
+        flightEnd,
+        interiorFadeStart,
+        interiorFadeEnd,
+      } = TIMELINE_MARKERS;
 
-      // 1. Update Space Starfield (0.0 -> 0.36)
-      const starIn = THREE.MathUtils.smoothstep(p, 0.0, 0.08);
-      const starOut = 1 - THREE.MathUtils.smoothstep(p, 0.28, 0.42);
+      // Once safely inside the photorealistic cottage & gift gallery, clear once and skip heavy rendering
+      if (p > interiorFadeEnd + 0.015) {
+        if (!clearedAfterArrival) {
+          clearedAfterArrival = true;
+          starField.visible = false;
+          snowPoints.visible = false;
+          galaxyLeft.visible = false;
+          galaxyRight.visible = false;
+          burstPoints.visible = false;
+          warpPoints.visible = false;
+          renderer.clear();
+        }
+        if (isSoftwareGl) afterDraw(tick);
+        else frameId = requestAnimationFrame(tick);
+        return;
+      }
+      clearedAfterArrival = false;
+
+      // 1. Intro Starfield
+      const starIn = THREE.MathUtils.smoothstep(p, 0.0, 0.05);
+      const starOut = 1 - THREE.MathUtils.smoothstep(p, 0.24, 0.32);
       const starAlpha = starIn * starOut;
       starField.visible = starAlpha > 0.01;
       if (starField.visible) {
@@ -397,7 +358,7 @@ export function ChristmasSceneCanvas({
           starField.rotation.z = elapsed * 0.012;
           const posAttr = starGeo.getAttribute('position') as THREE.BufferAttribute;
           for (let i = 0; i < starCount; i++) {
-            let z = posAttr.getZ(i) + dt * (1.2 + p * 4.5);
+            let z = posAttr.getZ(i) + dt * (1.4 + p * 4.5);
             if (z > 6) z -= 52;
             posAttr.setZ(i, z);
           }
@@ -405,9 +366,9 @@ export function ChristmasSceneCanvas({
         }
       }
 
-      // 2. Update Drifting 3D Snowfall (0.34 -> 0.80)
-      const snowIn = THREE.MathUtils.smoothstep(p, 0.36, 0.5);
-      const snowOut = 1 - THREE.MathUtils.smoothstep(p, 0.72, 0.82);
+      // 2. Intro Snowfall
+      const snowIn = THREE.MathUtils.smoothstep(p, 0.25, 0.34);
+      const snowOut = 1 - THREE.MathUtils.smoothstep(p, 0.45, 0.515);
       const snowAlpha = snowIn * snowOut;
       snowPoints.visible = snowAlpha > 0.01;
       if (snowPoints.visible) {
@@ -425,118 +386,89 @@ export function ChristmasSceneCanvas({
         }
       }
 
-      // 2b. Update 3D Big Bang Cosmic Burst (0.695 -> 0.825)
-      const { bigBangConvergeStart, bigBangBurstPeak, bigBangEnd } = TIMELINE_MARKERS;
-      if (p >= bigBangConvergeStart && p <= bigBangEnd + 0.03) {
+      // 3. Two Colliding 3D Spiral Galaxies
+      if (p >= collisionStart - 0.01 && p <= bigBangPeak + 0.03) {
+        const approachT = THREE.MathUtils.smoothstep(p, collisionStart, collisionImpact);
+        const accel = Math.pow(approachT, 1.55);
+        const galAlpha =
+          THREE.MathUtils.smoothstep(p, collisionStart, collisionStart + 0.03) *
+          (1 - THREE.MathUtils.smoothstep(collisionImpact, bigBangPeak + 0.025, p));
+        galaxyLeft.visible = galAlpha > 0.01;
+        galaxyRight.visible = galAlpha > 0.01;
+
+        const sepX = THREE.MathUtils.lerp(7.6, 0.0, accel);
+        galaxyLeft.position.set(-sepX, 1.1, -4.5 + accel * 1.8);
+        galaxyRight.position.set(sepX, 1.1, -4.5 + accel * 1.8);
+        if (!rm) {
+          galaxyLeft.rotation.y += dt * (0.45 + accel * 1.6);
+          galaxyRight.rotation.y -= dt * (0.45 + accel * 1.6);
+        }
+        (galaxyLeft.material as THREE.PointsMaterial).opacity = galAlpha * 0.94;
+        (galaxyRight.material as THREE.PointsMaterial).opacity = galAlpha * 0.94;
+      } else {
+        galaxyLeft.visible = false;
+        galaxyRight.visible = false;
+      }
+
+      // 4. Massive Big Bang Supernova Burst
+      if (p >= collisionImpact - 0.015 && p <= bigBangEnd + 0.04) {
         burstPoints.visible = true;
-        const convergeT = THREE.MathUtils.smoothstep(p, bigBangConvergeStart, bigBangBurstPeak);
-        const expandT = THREE.MathUtils.smoothstep(p, bigBangBurstPeak, bigBangEnd + 0.025);
+        const expandT = THREE.MathUtils.smoothstep(p, collisionImpact, bigBangEnd + 0.035);
         const burstAlpha =
-          THREE.MathUtils.smoothstep(p, bigBangConvergeStart, bigBangConvergeStart + 0.025) *
-          (1 - THREE.MathUtils.smoothstep(bigBangBurstPeak + 0.02, bigBangEnd + 0.02, p));
-        burstMat.opacity = burstAlpha * 0.92;
+          THREE.MathUtils.smoothstep(p, collisionImpact - 0.012, bigBangPeak + 0.005) *
+          (1 - THREE.MathUtils.smoothstep(bigBangPeak + 0.03, bigBangEnd + 0.035, p));
+        burstMat.opacity = burstAlpha * 0.96;
+
         const bPos = burstGeo.getAttribute('position') as THREE.BufferAttribute;
         for (let i = 0; i < burstCount; i++) {
           const i3 = i * 3;
-          // Draw particles inward toward singularity center, then blast them outward past camera
-          const radius =
-            p < bigBangBurstPeak
-              ? THREE.MathUtils.lerp(burstSpeeds[i] * 0.42, 0.04, Math.pow(convergeT, 1.8))
-              : Math.pow(expandT, 0.78) * burstSpeeds[i] * 1.45;
-          bPos.setXYZ(
-            i,
-            burstDirs[i3] * radius,
-            burstDirs[i3 + 1] * radius,
-            -2.1 + burstDirs[i3 + 2] * radius * (p < bigBangBurstPeak ? 0.6 : 1.15)
-          );
+          const r = Math.pow(expandT, 0.72) * burstSpeeds[i] * 1.4;
+          bPos.setXYZ(i, burstDirs[i3] * r, 1.1 + burstDirs[i3 + 1] * r, -2.4 + burstDirs[i3 + 2] * r);
         }
         bPos.needsUpdate = true;
-        burstPoints.rotation.z = rm ? 0 : expandT * 0.25;
+        burstPoints.rotation.z = rm ? 0 : expandT * 0.35;
       } else {
         burstPoints.visible = false;
       }
 
-      // 3. Cottage Interior visibility & dynamic lighting
-      const insideAlpha = THREE.MathUtils.smoothstep(p, 0.745, 0.80);
-      const treeGrowth = THREE.MathUtils.clamp(
-        (p - TIMELINE_MARKERS.treeGrowStart) /
-          (TIMELINE_MARKERS.treeGrowEnd - TIMELINE_MARKERS.treeGrowStart),
-        0,
-        1
-      );
-      const treeLightWave = THREE.MathUtils.clamp(
-        (p - TIMELINE_MARKERS.treeLightStart) /
-          (TIMELINE_MARKERS.treeLightEnd - TIMELINE_MARKERS.treeLightStart),
-        0,
-        1
-      );
-      const giftReveal = THREE.MathUtils.clamp(
-        (p - TIMELINE_MARKERS.giftsRevealStart) /
-          (TIMELINE_MARKERS.giftsRevealEnd - TIMELINE_MARKERS.giftsRevealStart),
-        0,
-        1
-      );
+      // 5. High-Speed Hyper-Flight Warp Stars
+      if (p >= flightStart - 0.02 && p <= interiorFadeEnd) {
+        warpPoints.visible = true;
+        const flightT = THREE.MathUtils.clamp((p - flightStart) / (flightEnd - flightStart), 0, 1);
+        const speedCurve = Math.sin(flightT * Math.PI);
+        const warpAlpha =
+          THREE.MathUtils.smoothstep(p, flightStart, flightStart + 0.03) *
+          (1 - THREE.MathUtils.smoothstep(interiorFadeStart, interiorFadeEnd, p));
+        warpMat.opacity = warpAlpha * 0.92;
 
-      // Flickering fireplace light
-      const hearthFlicker = rm
-        ? 1
-        : 0.9 + Math.sin(elapsed * 5.2) * 0.08 + Math.sin(elapsed * 11.7) * 0.04;
-      hearthLight.intensity = insideAlpha * 14 * hearthFlicker;
-      treeGlowLight.intensity = insideAlpha * treeLightWave * 9.5;
-      keyLight.intensity = insideAlpha * 1.8;
-      rimLight.intensity = insideAlpha * 0.98;
-      hemiLight.intensity = insideAlpha * 0.85;
-
-      // Tree remains calmly anchored behind the five stationary luxury gifts
-      treeRig.root.visible = insideAlpha > 0.02 && treeGrowth > 0.002;
-      treeRig.root.position.set(0, 0, -2.75);
-      treeRig.root.scale.setScalar(0.84);
-      treeGlowLight.position.z = -2.2;
-      treeRig.update(treeGrowth, treeLightWave, elapsed, dt, rm);
-
-      // Update the five distinct stationary luxury 3D gift boxes
-      giftsRig.update(elapsed, dt, selId, hoveredGiftId, opened, giftReveal, rm);
-
-      // Responsive camera framing so mobile portrait fits all 5 gifts + hero title cleanly
-      const aspect = camera.aspect;
-      const mobilePullback = aspect < 0.9 ? (0.9 - aspect) * 7.8 : aspect < 1.25 ? (1.25 - aspect) * 3.1 : 0;
-      const giftScaleFactor = aspect < 0.72 ? 0.72 : aspect < 1.0 ? 0.85 : 1.0;
-      giftsRig.root.scale.setScalar(giftScaleFactor);
-
-      // Smooth cinematic camera choreography keeping generous upper room for MERRY CHRISTMAS / SWOSTIKA
-      if (selId !== null) {
-        const chosen = GIFTS.find((g) => g.id === selId);
-        if (chosen) {
-          const gx = chosen.position[0] * giftScaleFactor;
-          const gz = chosen.position[2] * giftScaleFactor + giftsRig.root.position.z;
-          const gh = chosen.dimensions[1] * giftScaleFactor;
-          const focusDist = aspect < 0.8 ? 3.25 : 2.6;
-          _camTargetPos.set(gx * 0.9, gh + 1.15, gz + focusDist);
-          _camTargetLook.set(gx, gh * 0.6, gz);
+        const wPos = warpGeo.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < warpCount; i++) {
+          let z = wPos.getZ(i) + dt * warpSpeeds[i] * (rm ? 0.3 : 0.45 + speedCurve * 1.35);
+          if (z > 10) z -= 94;
+          wPos.setZ(i, z);
         }
+        wPos.needsUpdate = true;
+        warpPoints.rotation.z = rm ? 0 : elapsed * 0.14;
       } else {
-        const gentleSwayX = rm ? 0 : Math.sin(elapsed * 0.2) * 0.09;
-        const gentleSwayY = rm ? 0 : Math.cos(elapsed * 0.17) * 0.03;
-        _camTargetPos.set(
-          gentleSwayX,
-          2.28 + mobilePullback * 0.14 + gentleSwayY,
-          5.95 + mobilePullback
-        );
-        _camTargetLook.set(0, 1.05, -0.5);
+        warpPoints.visible = false;
       }
 
-      const camDamp = rm ? 16 : selId !== null ? 3.1 : 2.8;
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, _camTargetPos.x, camDamp, dt);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, _camTargetPos.y, camDamp, dt);
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, _camTargetPos.z, camDamp, dt);
-      _currentLook.x = THREE.MathUtils.damp(_currentLook.x, _camTargetLook.x, camDamp, dt);
-      _currentLook.y = THREE.MathUtils.damp(_currentLook.y, _camTargetLook.y, camDamp, dt);
-      _currentLook.z = THREE.MathUtils.damp(_currentLook.z, _camTargetLook.z, camDamp, dt);
-      camera.lookAt(_currentLook);
-
-      if (!contextLost) {
-        renderer.render(scene, camera);
+      let targetFov = 38;
+      let targetRoll = 0;
+      if (p >= flightStart && p <= interiorFadeEnd && !rm) {
+        const ft = THREE.MathUtils.clamp((p - flightStart) / (flightEnd - flightStart), 0, 1);
+        const warpBell = Math.sin(ft * Math.PI);
+        targetFov = 38 + warpBell * 26;
+        targetRoll = Math.sin(ft * Math.PI * 2) * 0.055;
       }
+      const newFov = THREE.MathUtils.damp(camera.fov, targetFov, 4.5, dt);
+      if (Math.abs(newFov - camera.fov) > 0.02) {
+        camera.fov = newFov;
+        camera.updateProjectionMatrix();
+      }
+      camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, targetRoll, 4.0, dt);
+
+      renderer.render(scene, camera);
 
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);
@@ -549,24 +481,20 @@ export function ChristmasSceneCanvas({
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
-      canvas.removeEventListener('pointermove', onPointerMove);
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      canvas.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('webglcontextlost', onContextLost);
-      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       window.removeEventListener('resize', onResize);
-      treeRig.dispose();
-      giftsRig.dispose();
       starGeo.dispose();
       starMat.dispose();
       snowGeo.dispose();
       snowMat.dispose();
+      galaxyLeft.geometry.dispose();
+      (galaxyLeft.material as THREE.Material).dispose();
+      galaxyRight.geometry.dispose();
+      (galaxyRight.material as THREE.Material).dispose();
       burstGeo.dispose();
       burstMat.dispose();
+      warpGeo.dispose();
+      warpMat.dispose();
       snowTex.dispose();
-      floorShadowGeo.dispose();
-      floorShadowMat.dispose();
-      envRT.dispose();
       renderer.dispose();
       if (canvas.parentElement === container) {
         container.removeChild(canvas);
@@ -574,15 +502,5 @@ export function ChristmasSceneCanvas({
     };
   }, [progressRef]);
 
-  if (webglUnavailable) {
-    return (
-      <div className="fixed inset-0 z-10 flex items-center justify-center pointer-events-none">
-        <p className="text-sm text-[#F5EFE6]/75 bg-[#0A0705]/70 px-4 py-2 rounded">
-          {UI_COPY.webglFallback[language]}
-        </p>
-      </div>
-    );
-  }
-
-  return <div ref={mountRef} className="fixed inset-0 z-10" />;
+  return <div ref={mountRef} className="fixed inset-0 z-[7] pointer-events-none" />;
 }
