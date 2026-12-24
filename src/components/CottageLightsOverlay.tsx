@@ -14,116 +14,204 @@ interface BulbSpec {
   anim: 'bulbTwinkleA' | 'bulbTwinkleB' | 'bulbTwinkleC';
   duration: number;
   delay: number;
-  color: string;
 }
 
-const MANTEL_CANDLES = [
-  { x: 12.6, y: 7.4, size: 32, delay: -0.4, duration: 2.1 },
-  { x: 15.2, y: 12.8, size: 26, delay: -1.3, duration: 1.85 },
-  { x: 30.6, y: 24.4, size: 24, delay: -0.8, duration: 2.35 },
-  { x: 31.8, y: 26.2, size: 22, delay: -1.7, duration: 1.95 },
-  { x: 63.7, y: 54.4, size: 22, delay: -0.5, duration: 2.6 }, // Lantern candle on right side table
-];
+interface FlakeSpec {
+  left: number;
+  size: number;
+  duration: number;
+  delay: number;
+  opacity: number;
+  layer: 'far' | 'mid' | 'near';
+}
 
+/**
+ * Expansive, crisp outdoor winter Christmas village sanctuary backdrop:
+ * - Multiple snow-covered alpine cottages with warm glowing windows & wreaths
+ * - One magnificent central Christmas tree + several smaller decorated trees
+ * - Spacious snow-covered winter gardens, stone archway, benches, lanterns & Santa figures
+ * - Multi-depth continuous falling snow & naturally twinkling outdoor Christmas lights
+ *
+ * Crisp, grounded photographic clarity — zero watery distortion or blurry overlays.
+ */
 export function CottageLightsOverlay({
   opacity,
   scale,
   reducedMotion,
 }: CottageLightsOverlayProps) {
-  // Hand-mapped bulbs hugging the upper pine garland, side garlands, and mantel greenery
-  const bulbs = useMemo<BulbSpec[]>(() => {
+  // Hand-mapped warm twinkling fairy lights across the main tree, garden trees, cottage roofs, arch & festoon strings
+  const lights = useMemo<BulbSpec[]>(() => {
     const anchors: Array<[number, number]> = [
-      // Left-to-center main beam garland arch
-      [29.5, 11.2], [31.5, 13.8], [33.8, 16.5], [36.2, 18.8], [38.9, 20.1],
-      [41.4, 19.6], [43.8, 18.2], [46.2, 16.1], [48.7, 13.5], [50.4, 11.4],
-      // Center-to-right main beam garland arch
-      [52.6, 12.4], [55.1, 14.5], [57.8, 16.7], [60.6, 18.9], [63.5, 20.2],
-      [66.4, 20.0], [69.4, 18.6], [72.6, 16.4], [75.8, 13.6], [78.6, 11.0],
-      // Right window vertical garland drape
-      [69.8, 25.0], [70.2, 29.8], [69.9, 34.8], [69.7, 39.8], [69.4, 44.8], [69.1, 49.4],
-      // Left window vertical garland drape
-      [35.2, 27.6], [34.9, 32.8], [34.7, 38.0], [34.5, 43.2], [34.4, 48.2],
-      // Stone fireplace mantel garland
-      [6.4, 24.8], [10.4, 25.8], [14.8, 26.8], [19.2, 28.0], [23.8, 29.4], [28.0, 31.2], [32.4, 34.8],
-      // Subtle lower mantel edge fairy lights
-      [12.2, 27.8], [21.5, 29.8], [26.0, 31.8],
+      // Magnificent main centerpiece tree star & boughs
+      [50.0, 17.6], [48.2, 26.8], [52.0, 29.0], [46.5, 36.2], [53.2, 38.4],
+      [44.6, 46.8], [50.4, 43.2], [55.4, 47.4], [43.8, 55.6], [51.8, 53.8], [56.8, 57.5],
+      // Left foreground decorated garden tree
+      [8.6, 62.5], [6.2, 72.0], [11.4, 74.5], [7.8, 82.8], [13.2, 85.2],
+      // Mid-right decorated garden tree
+      [66.2, 62.2], [63.8, 71.0], [68.8, 73.5], [65.4, 80.5],
+      // Distant left & right cottage decorated pines
+      [27.2, 52.5], [36.2, 48.0], [69.5, 48.2],
+      // Festoon lights draped between trees on the right
+      [73.2, 56.4], [76.8, 57.8], [80.6, 58.6], [84.4, 58.8], [88.2, 57.4], [91.8, 54.8],
+      // Stone garden archway lights
+      [30.5, 58.2], [33.8, 56.2], [37.4, 57.2],
+      // Cottage eaves warm sparkles
+      [12.5, 29.5], [19.4, 24.5], [24.2, 38.2], [39.0, 28.5], [66.2, 26.2], [84.8, 25.4],
     ];
-
     const anims: BulbSpec['anim'][] = ['bulbTwinkleA', 'bulbTwinkleB', 'bulbTwinkleC'];
-    const colors = ['#FFF5D6', '#FFE2A1', '#FFD27A', '#FFF9EB', '#F6B85E'];
-
     return anchors.map(([x, y], i) => {
-      // Deterministic pseudo-random spread across 3 distinct sizes & asynchronous rhythms
-      const seed = (i * 73 + 19) % 100;
-      const size: BulbSpec['size'] =
-        seed < 48 ? 'tiny' : seed < 80 ? 'medium' : 'large';
-      const duration = Number((1.75 + ((i * 37) % 39) * 0.1).toFixed(2));
-      const delay = Number((-((i * 1.37) % 5.2)).toFixed(2));
+      const seed = (i * 61 + 17) % 100;
       return {
         x,
         y,
-        size,
-        anim: anims[(i * 7 + (seed % 3)) % 3],
-        duration,
-        delay,
-        color: colors[i % colors.length],
+        size: i === 0 ? 'large' : seed < 48 ? 'tiny' : seed < 82 ? 'medium' : 'large',
+        anim: anims[(i * 5 + (seed % 3)) % 3],
+        duration: Number((2.0 + ((i * 29) % 34) * 0.1).toFixed(2)),
+        delay: Number((-((i * 1.17) % 4.8)).toFixed(2)),
       };
     });
   }, []);
 
-  const windowFlakes = useMemo(
-    () =>
-      Array.from({ length: 28 }, (_, i) => ({
-        left: (i * 23.7 + 5) % 96,
-        size: 1.5 + (i % 3) * 1.1,
-        duration: 7.5 + (i % 6) * 1.6,
-        delay: -((i * 1.9) % 10),
-        opacity: 0.35 + (i % 4) * 0.14,
-      })),
+  // Warm flickering garden & porch path lantern halos
+  const lanterns = useMemo(
+    () => [
+      { x: 29.8, y: 92.2, size: 54, dur: 2.8, delay: -0.4 }, // foreground left path lantern
+      { x: 74.2, y: 94.5, size: 52, dur: 3.1, delay: -1.3 }, // foreground right path lantern
+      { x: 49.8, y: 70.5, size: 46, dur: 2.6, delay: -0.9 }, // square path lantern
+      { x: 86.2, y: 88.2, size: 48, dur: 3.3, delay: -1.7 }, // bench lantern
+      { x: 20.6, y: 50.8, size: 56, dur: 2.9, delay: -0.2 }, // left cottage door lantern
+      { x: 30.2, y: 69.2, size: 44, dur: 2.5, delay: -1.1 }, // arch lantern left
+      { x: 39.2, y: 70.2, size: 44, dur: 2.7, delay: -2.0 }, // arch lantern right
+    ],
     []
   );
 
+  // Three distinct depth layers of continuous realistic winter snowfall
+  const snowFlakes = useMemo<FlakeSpec[]>(() => {
+    const out: FlakeSpec[] = [];
+    // Far gentle flakes
+    for (let i = 0; i < 34; i++) {
+      out.push({
+        left: (i * 17.9 + 2) % 98,
+        size: 1.4 + (i % 2) * 0.8,
+        duration: 12 + (i % 6) * 2.1,
+        delay: -((i * 1.9) % 14),
+        opacity: 0.34 + (i % 3) * 0.1,
+        layer: 'far',
+      });
+    }
+    // Mid natural drifting flakes
+    for (let i = 0; i < 22; i++) {
+      out.push({
+        left: (i * 23.3 + 5) % 97,
+        size: 2.4 + (i % 3) * 0.9,
+        duration: 8.2 + (i % 5) * 1.6,
+        delay: -((i * 1.4) % 10),
+        opacity: 0.52 + (i % 3) * 0.12,
+        layer: 'mid',
+      });
+    }
+    // Near soft crisp flakes catching warm Christmas light
+    for (let i = 0; i < 9; i++) {
+      out.push({
+        left: (i * 31.7 + 7) % 95,
+        size: 4.0 + (i % 2) * 1.4,
+        duration: 6.2 + (i % 4) * 1.2,
+        delay: -((i * 1.1) % 7),
+        opacity: 0.42 + (i % 3) * 0.1,
+        layer: 'near',
+      });
+    }
+    return out;
+  }, []);
+
   if (opacity <= 0.004) return null;
+
+  // Keep subtle smooth arrival settle tightly clamped so image stays razor-sharp & grounded
+  const groundedScale = Math.min(1.04, Math.max(1.0, scale));
 
   return (
     <div
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none flex items-center justify-center bg-[#060403]"
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none flex items-center justify-center bg-[#060B18]"
       style={{ opacity }}
       aria-hidden="true"
     >
-      {/* Aspect-ratio synced frame so lights stay pinned to garlands across all screens */}
+      {/* Aspect-synced razor-sharp outdoor village frame so lights stay accurately pinned */}
       <div
         className="relative flex-none"
         style={{
           width: 'max(100vw, 177.78vh)',
           height: 'max(56.25vw, 100vh)',
-          transform: `scale(${scale})`,
-          transformOrigin: '50% 52%',
-          willChange: 'transform',
+          transform: `scale(${groundedScale})`,
+          transformOrigin: '50% 48%',
         }}
       >
         <img
-          src={SCENE_ASSETS.cottageInterior}
-          alt=""
+          src={SCENE_ASSETS.outdoorVillageHero}
+          alt="Expansive snow-covered outdoor winter Christmas village with five glowing cottages, five decorated Christmas trees, gardens, lanterns, and classic Santa Claus figures"
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover select-none"
         />
 
-        {/* Soft snow drifting outside the tall arched winter window */}
-        <div
-          className="absolute overflow-hidden pointer-events-none"
-          style={{ left: '36.2%', top: '21%', width: '32%', height: '41%' }}
-        >
-          {windowFlakes.map((f, idx) => (
+        {/* Warm flickering garden & doorway lantern halos */}
+        {lanterns.map((l, idx) => (
+          <div
+            key={`lantern-${idx}`}
+            className="animate-candle absolute -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
+            style={{
+              left: `${l.x}%`,
+              top: `${l.y}%`,
+              width: `${l.size}px`,
+              height: `${l.size}px`,
+              background:
+                'radial-gradient(circle, rgba(255,232,168,0.58) 0%, rgba(255,168,68,0.22) 42%, rgba(255,136,36,0) 74%)',
+              mixBlendMode: 'screen',
+              animationDuration: `${l.dur}s`,
+              animationDelay: `${l.delay}s`,
+            }}
+          />
+        ))}
+
+        {/* Twinkling warm Christmas lights on trees, eaves, archway & festoon strings */}
+        {lights.map((b, idx) => {
+          const haloPx = b.size === 'tiny' ? 14 : b.size === 'medium' ? 22 : 42;
+          return (
+            <div
+              key={`light-${idx}`}
+              className="bulb-light absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full"
+              style={{
+                left: `${b.x}%`,
+                top: `${b.y}%`,
+                width: `${haloPx}px`,
+                height: `${haloPx}px`,
+                background:
+                  idx === 0
+                    ? 'radial-gradient(circle, rgba(255,255,246,0.92) 0%, rgba(255,220,128,0.56) 36%, rgba(255,180,72,0) 74%)'
+                    : 'radial-gradient(circle, rgba(255,252,238,0.9) 0%, rgba(255,212,126,0.48) 38%, rgba(255,172,68,0) 76%)',
+                mixBlendMode: 'screen',
+                animation: reducedMotion
+                  ? 'none'
+                  : `${b.anim} ${b.duration}s ease-in-out ${b.delay}s infinite`,
+              }}
+            />
+          );
+        })}
+
+        {/* Multi-depth continuous crisp winter snowfall */}
+        <div className="fixed inset-0 overflow-hidden pointer-events-none">
+          {snowFlakes.map((f, idx) => (
             <span
-              key={idx}
-              className="window-flake absolute rounded-full bg-white/85"
+              key={`flake-${idx}`}
+              className="window-flake absolute rounded-full"
               style={{
                 left: `${f.left}%`,
                 top: 0,
                 width: `${f.size}px`,
                 height: `${f.size}px`,
+                backgroundColor: f.layer === 'near' ? '#FFF8EB' : '#F4F8FF',
                 opacity: f.opacity,
+                boxShadow:
+                  f.layer === 'near' ? '0 0 6px rgba(255,232,188,0.45)' : 'none',
                 animation: reducedMotion
                   ? 'none'
                   : `windowSnowDrift ${f.duration}s linear ${f.delay}s infinite`,
@@ -132,122 +220,12 @@ export function CottageLightsOverlay({
           ))}
         </div>
 
-        {/* Warm fireplace hearth breathing amber light */}
+        {/* Clean subtle upper twilight darkening only behind the golden title text — village stays crystal clear */}
         <div
-          className="animate-hearth absolute rounded-full pointer-events-none"
-          style={{
-            left: '21%',
-            top: '61%',
-            width: '32%',
-            height: '44%',
-            background:
-              'radial-gradient(circle, rgba(255,168,72,0.42) 0%, rgba(232,102,28,0.18) 42%, rgba(232,102,28,0) 72%)',
-            mixBlendMode: 'screen',
-          }}
-        />
-        <div
-          className="animate-hearth absolute rounded-full pointer-events-none"
-          style={{
-            left: '20%',
-            top: '75%',
-            width: '40%',
-            height: '28%',
-            background:
-              'radial-gradient(ellipse, rgba(255,155,60,0.28) 0%, rgba(255,120,30,0) 70%)',
-            mixBlendMode: 'screen',
-            animationDuration: '4.6s',
-          }}
-        />
-
-        {/* Independent flickering beeswax candle halos on stone mantel & lantern */}
-        {MANTEL_CANDLES.map((c, idx) => (
-          <div
-            key={idx}
-            className="animate-candle absolute rounded-full pointer-events-none"
-            style={{
-              left: `${c.x}%`,
-              top: `${c.y}%`,
-              width: `${c.size * 2.2}px`,
-              height: `${c.size * 2.4}px`,
-              background:
-                'radial-gradient(circle, rgba(255,244,204,0.88) 0%, rgba(255,176,68,0.45) 32%, rgba(255,136,28,0) 72%)',
-              mixBlendMode: 'screen',
-              animationDuration: `${c.duration}s`,
-              animationDelay: `${c.delay}s`,
-            }}
-          />
-        ))}
-
-        {/* Three distinct sizes of Christmas bulbs twinkling asynchronously */}
-        {bulbs.map((b, idx) => {
-          const corePx = b.size === 'tiny' ? 4 : b.size === 'medium' ? 7 : 10;
-          const haloPx = b.size === 'tiny' ? 18 : b.size === 'medium' ? 30 : 44;
-          return (
-            <div
-              key={idx}
-              className="bulb-light absolute pointer-events-none"
-              style={{
-                left: `${b.x}%`,
-                top: `${b.y}%`,
-                width: `${haloPx}px`,
-                height: `${haloPx}px`,
-                transform: 'translate(-50%, -50%)',
-                animation: reducedMotion
-                  ? 'none'
-                  : `${b.anim} ${b.duration}s ease-in-out ${b.delay}s infinite`,
-                willChange: 'opacity, transform',
-              }}
-            >
-              <div
-                className="w-full h-full rounded-full"
-                style={{
-                  background: `radial-gradient(circle, #FFFFFF 0%, ${b.color} 18%, rgba(255,192,88,0.42) 42%, rgba(255,165,64,0) 74%)`,
-                  mixBlendMode: 'screen',
-                }}
-              />
-              <span
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-                style={{
-                  width: `${corePx}px`,
-                  height: `${corePx}px`,
-                  backgroundColor: '#FFFDF5',
-                  boxShadow: `0 0 ${corePx * 1.4}px ${b.color}`,
-                }}
-              />
-            </div>
-          );
-        })}
-
-        {/* Gentle warm film vignette for cinematic contrast with tree & gifts */}
-        <div
-          className="absolute inset-0 pointer-events-none"
+          className="fixed inset-x-0 top-0 h-[34vh] pointer-events-none"
           style={{
             background:
-              'radial-gradient(ellipse at 50% 54%, rgba(0,0,0,0) 44%, rgba(5,3,2,0.52) 100%)',
-          }}
-        />
-      </div>
-
-      {/* Photorealistic luxury pine garland swag with silk gold ribbons, crimson baubles & fairy lights draped across top */}
-      <div
-        className="fixed inset-x-0 top-0 pointer-events-none flex justify-center overflow-hidden"
-        style={{
-          height: 'clamp(140px, 26vh, 300px)',
-          opacity: Math.min(1, opacity * 0.94),
-        }}
-      >
-        <img
-          src={SCENE_ASSETS.festiveGarlandSwag}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-top select-none"
-          style={{
-            mixBlendMode: 'lighten',
-            filter: 'brightness(0.95) contrast(1.06)',
-            maskImage:
-              'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.78) 52%, rgba(0,0,0,0) 100%)',
-            WebkitMaskImage:
-              'linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.78) 52%, rgba(0,0,0,0) 100%)',
+              'linear-gradient(180deg, rgba(4,9,22,0.52) 0%, rgba(4,9,22,0.18) 58%, rgba(4,9,22,0) 100%)',
           }}
         />
       </div>

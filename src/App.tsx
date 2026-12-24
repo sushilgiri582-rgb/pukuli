@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import { CinematicAudioEngine } from './audio/cinematicAudio';
+import { CinematicAudioEngine, loadSoundPreference } from './audio/cinematicAudio';
 import { BigBangTransition } from './components/BigBangTransition';
 import { ChristmasSceneCanvas } from './components/ChristmasSceneCanvas';
 import { CottageLightsOverlay } from './components/CottageLightsOverlay';
 import { GiftModal } from './components/GiftModal';
-import { PhotorealChristmasTree } from './components/PhotorealChristmasTree';
+import { LivingVillageSection } from './components/LivingVillageSection';
 import { UniverseCollisionLayer } from './components/UniverseCollisionLayer';
 import { VerticalGiftGallery } from './components/VerticalGiftGallery';
 import { GIFTS, Language, UI_COPY } from './data/gifts';
@@ -39,7 +39,8 @@ function getLayerTransform(
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundPreference());
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [progressUI, setProgressUI] = useState(0);
   const [galleryUnlocked, setGalleryUnlocked] = useState(false);
   const [selectedGiftId, setSelectedGiftId] = useState<number | null>(null);
@@ -54,9 +55,21 @@ export default function App() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const engine = new CinematicAudioEngine();
+    const initial = loadSoundPreference();
+    const engine = new CinematicAudioEngine(initial, (blocked) => {
+      setAutoplayBlocked(blocked);
+    });
     audioRef.current = engine;
+
+    const unlockOnFirstGesture = () => {
+      audioRef.current?.unlock();
+    };
+    window.addEventListener('pointerdown', unlockOnFirstGesture, { passive: true });
+    window.addEventListener('keydown', unlockOnFirstGesture, { passive: true });
+
     return () => {
+      window.removeEventListener('pointerdown', unlockOnFirstGesture);
+      window.removeEventListener('keydown', unlockOnFirstGesture);
       engine.dispose();
       audioRef.current = null;
     };
@@ -173,15 +186,22 @@ export default function App() {
   }, [galleryUnlocked, selectedGiftId]);
 
   const handleToggleSound = useCallback(() => {
+    if (soundEnabled && autoplayBlocked) {
+      // Browser held audio until first tap: activate cleanly on tap instead of muting
+      audioRef.current?.setEnabled(true);
+      setAutoplayBlocked(false);
+      return;
+    }
     setSoundEnabled((prev) => {
       const next = !prev;
       audioRef.current?.setEnabled(next);
       return next;
     });
-  }, []);
+  }, [soundEnabled, autoplayBlocked]);
 
   const handleOpenGift = useCallback((giftId: number) => {
     audioRef.current?.unlock();
+    audioRef.current?.playGiftOpen(giftId);
     setSelectedGiftId(giftId);
     setOpenedGiftIds((prev) => {
       const next = new Set(prev);
@@ -191,10 +211,16 @@ export default function App() {
   }, []);
 
   const handleCloseGift = useCallback(() => {
+    audioRef.current?.stopCafeAmbience();
     setSelectedGiftId(null);
   }, []);
 
+  const handleGiftSlideChange = useCallback(() => {
+    audioRef.current?.playSlideChime();
+  }, []);
+
   const handleReplayJourney = useCallback(() => {
+    audioRef.current?.stopCafeAmbience();
     audioRef.current?.unlock();
     audioRef.current?.resetTriggers();
     setSelectedGiftId(null);
@@ -225,22 +251,15 @@ export default function App() {
   const cloudVeil =
     smoothstep(0.24, 0.275, progressUI) * (1 - smoothstep(0.28, 0.33, progressUI)) * 0.32;
 
-  // --- COTTAGE SANCTUARY + GROWING PHOTOREALISTIC CHRISTMAS TREE ---
+  // --- OUTDOOR WINTER CHRISTMAS VILLAGE SANCTUARY ---
   const interiorOpacity = smoothstep(
     TIMELINE_MARKERS.interiorFadeStart,
     TIMELINE_MARKERS.interiorFadeEnd,
     progressUI
   );
-  const interiorScale = 1.0 + (1 - smoothstep(TIMELINE_MARKERS.interiorFadeStart, 0.94, progressUI)) * 0.07;
-
-  const treeGrowth = clamp01(
-    (progressUI - TIMELINE_MARKERS.treeGrowStart) /
-      (TIMELINE_MARKERS.treeGrowEnd - TIMELINE_MARKERS.treeGrowStart)
-  );
-  const treeLightWave = clamp01(
-    (progressUI - TIMELINE_MARKERS.treeLightStart) /
-      (TIMELINE_MARKERS.treeLightEnd - TIMELINE_MARKERS.treeLightStart)
-  );
+  // Subtle crisp grounded camera settle — avoids watery/sliding distortion
+  const interiorScale =
+    1.0 + (1 - smoothstep(TIMELINE_MARKERS.interiorFadeStart, 0.94, progressUI)) * 0.035;
 
   // Title reveal: MERRY CHRISTMAS 2026 / SWOSTIKA
   const titleOpacity = smoothstep(
@@ -375,15 +394,37 @@ export default function App() {
       {/* WebGL cosmic starfield, snowfall, colliding spiral galaxies, Big Bang burst & warp flight */}
       <ChristmasSceneCanvas progressRef={progressRef} reducedMotion={reducedMotion} />
 
-      {/* Discreet upper-left icon-only sound toggle */}
+      {/* Discreet upper-left sound ON/OFF control with clear autoplay tap prompt when needed */}
       <button
         type="button"
         onClick={handleToggleSound}
-        aria-label={soundEnabled ? UI_COPY.soundOn[language] : UI_COPY.soundOff[language]}
-        title={soundEnabled ? UI_COPY.soundOn[language] : UI_COPY.soundOff[language]}
-        className="fixed top-5 left-5 z-30 w-9 h-9 flex items-center justify-center rounded-full text-[#E8D7BC]/75 hover:text-[#FFF8EC] hover:bg-black/40 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#C9A96E]"
+        aria-label={
+          soundEnabled && !autoplayBlocked
+            ? UI_COPY.soundOn[language]
+            : autoplayBlocked
+            ? UI_COPY.tapForSound[language]
+            : UI_COPY.soundOff[language]
+        }
+        className={`fixed top-5 left-5 z-30 h-9 flex items-center gap-2 rounded-full bg-black/32 backdrop-blur-[4px] border border-[#C9A96E]/28 text-[#EFE1C6] hover:text-[#FFF8EC] hover:bg-black/50 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#C9A96E] ${
+          showInnerChrome ? 'px-3.5' : 'w-9 justify-center'
+        }`}
       >
-        {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        {soundEnabled && !autoplayBlocked ? (
+          <Volume2 className="w-4 h-4 shrink-0 text-[#F0D194]" />
+        ) : (
+          <VolumeX className="w-4 h-4 shrink-0 text-[#D9C6A8]/75" />
+        )}
+        {showInnerChrome && (
+          <span
+            className={`${isNe ? 'font-body-ne' : 'font-body-en'} text-[11.5px] tracking-[0.06em] whitespace-nowrap`}
+          >
+            {soundEnabled && !autoplayBlocked
+              ? UI_COPY.soundOn[language]
+              : autoplayBlocked
+              ? UI_COPY.tapForSound[language]
+              : UI_COPY.soundOff[language]}
+          </span>
+        )}
       </button>
 
       {/* Discreet upper-right language selector (EN | नेपाली) */}
@@ -444,8 +485,8 @@ export default function App() {
         }`}
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
-        {/* Sanctuary Hero Stage: Large Golden-White Title + Growing Photorealistic Natural Christmas Tree */}
-        <section className="relative w-full min-h-screen flex flex-col items-center justify-between pt-[10.5vh] sm:pt-[9.5vh] pb-6 px-6">
+        {/* Outdoor Winter Christmas Village Hero: Title framed cleanly in the starry twilight sky above all cottages, trees & Santa figures */}
+        <section className="relative w-full min-h-screen flex flex-col items-center justify-between pt-[6vh] sm:pt-[5vh] pb-6 px-6">
           {/* Title Reveal: MERRY CHRISTMAS 2026 / SWOSTIKA */}
           <header
             className="relative z-10 flex flex-col items-center text-center pointer-events-none"
@@ -455,18 +496,10 @@ export default function App() {
               willChange: 'opacity, transform',
             }}
           >
-            <div
-              className="absolute -inset-x-12 -inset-y-8 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, rgba(6,4,2,0.68) 0%, rgba(6,4,2,0) 74%)',
-              }}
-              aria-hidden="true"
-            />
             <p
               className={`relative ${
                 isNe ? 'font-display-ne tracking-[0.06em]' : 'font-display-en tracking-[0.24em]'
-              } text-[clamp(1.1rem,2.5vw,1.8rem)] font-semibold uppercase leading-none mb-2`}
+              } text-[clamp(1.05rem,2.2vw,1.62rem)] font-semibold uppercase leading-none mb-2`}
               style={{
                 background: 'linear-gradient(180deg, #FFFFFF 0%, #F1D79A 54%, #C2964F 100%)',
                 WebkitBackgroundClip: 'text',
@@ -479,7 +512,7 @@ export default function App() {
             <h1
               className={`relative ${
                 isNe ? 'font-display-ne tracking-[0.04em]' : 'font-display-en tracking-[0.18em]'
-              } text-[clamp(2.9rem,7vw,5.4rem)] font-semibold leading-[1.02]`}
+              } text-[clamp(2.65rem,6.4vw,4.9rem)] font-semibold leading-[1.02]`}
               style={{
                 background: 'linear-gradient(180deg, #FFFFFF 0%, #F4DCA4 46%, #BA8D46 100%)',
                 WebkitBackgroundClip: 'text',
@@ -491,7 +524,7 @@ export default function App() {
               {UI_COPY.heroTitleName[language]}
             </h1>
             <div
-              className="relative mt-3.5 h-px w-28 sm:w-40"
+              className="relative mt-3 h-px w-28 sm:w-40"
               style={{
                 background:
                   'linear-gradient(90deg, rgba(201,169,110,0) 0%, rgba(235,202,138,0.88) 50%, rgba(201,169,110,0) 100%)',
@@ -500,34 +533,27 @@ export default function App() {
             />
           </header>
 
-          {/* Magnificent Photorealistic Natural Evergreen Christmas Tree */}
-          <div className="relative z-10 w-full flex flex-col items-center justify-end mt-2">
-            <PhotorealChristmasTree
-              growthProgress={treeGrowth}
-              lightWaveProgress={treeLightWave}
-              opacity={interiorOpacity}
-              reducedMotion={reducedMotion}
-            />
-          </div>
-
-          {/* Discreet scroll-for-gifts cue once unlocked */}
+          {/* Silent icon-only chevron cue (zero visible scroll-instruction text) */}
           <div
-            className={`relative z-20 pt-2 transition-opacity duration-700 ${
+            className={`relative z-20 transition-opacity duration-700 ${
               galleryUnlocked ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
             }`}
           >
             <button
               type="button"
               onClick={handleScrollDownToGifts}
-              className={`${
-                isNe ? 'font-body-ne' : 'font-body-en'
-              } inline-flex flex-col items-center gap-1 text-[12px] tracking-[0.08em] text-[#E6CFA2]/80 hover:text-[#FFF6E4] transition-colors cursor-pointer`}
+              aria-label={isNe ? 'तल स्क्रोल गर्नुहोस्' : 'Scroll down'}
+              className="w-9 h-9 flex items-center justify-center rounded-full bg-black/28 backdrop-blur-[3px] border border-[#C9A96E]/25 text-[#F0D59C]/85 hover:text-[#FFF8EC] hover:bg-black/48 transition-colors cursor-pointer"
             >
-              <span>{UI_COPY.scrollCue[language]}</span>
               <ChevronDown className="w-4 h-4" />
             </button>
           </div>
         </section>
+
+        {/* Clearly illuminated living winter Christmas village inside inner world */}
+        {galleryUnlocked && (
+          <LivingVillageSection language={language} reducedMotion={reducedMotion} />
+        )}
 
         {/* Vertical Scroll Gift Box Collection (each gift appears individually with generous spacing) */}
         {galleryUnlocked && (
@@ -540,11 +566,12 @@ export default function App() {
         )}
       </div>
 
-      {/* Independent gift modal with smooth horizontal side-by-side swipe */}
+      {/* Independent rounded gift modal with smooth horizontal side-by-side swipe & synchronized audio */}
       <GiftModal
         gift={selectedGift}
         language={language}
         onClose={handleCloseGift}
+        onSlideChange={handleGiftSlideChange}
       />
     </main>
   );

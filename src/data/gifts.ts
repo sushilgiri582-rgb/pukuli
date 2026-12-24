@@ -21,9 +21,12 @@ export interface GiftSlide {
   signature?: LocalizedText;
 }
 
+export type GiftTheme = 'crimson' | 'cream' | 'gold' | 'emerald' | 'espresso';
+
 export interface GiftItem {
   id: number;
   slug: string;
+  theme: GiftTheme;
   photo: string;
   photoAlt: LocalizedText;
   kicker: LocalizedText;
@@ -50,12 +53,16 @@ export const UI_COPY = {
     ne: 'थप हेर्न स्वाइप गर्नुहोस्',
   },
   soundOn: {
-    en: 'Mute sound',
-    ne: 'आवाज बन्द गर्नुहोस्',
+    en: 'Sound ON',
+    ne: 'आवाज चालु',
   },
   soundOff: {
-    en: 'Enable sound',
-    ne: 'आवाज खोल्नुहोस्',
+    en: 'Sound OFF',
+    ne: 'आवाज बन्द',
+  },
+  tapForSound: {
+    en: 'Tap for sound',
+    ne: 'आवाजका लागि थिच्नुहोस्',
   },
   close: {
     en: 'Close',
@@ -89,6 +96,7 @@ export const GIFTS: GiftItem[] = [
   {
     id: 1,
     slug: 'christmas-wishes',
+    theme: 'crimson',
     photo: SCENE_ASSETS.giftCrimson,
     photoAlt: {
       en: 'Crimson velvet Christmas gift box tied with champagne gold satin ribbon',
@@ -150,6 +158,7 @@ export const GIFTS: GiftItem[] = [
   {
     id: 2,
     slug: 'special-letter',
+    theme: 'cream',
     photo: SCENE_ASSETS.giftCream,
     photoAlt: {
       en: 'Warm cream linen Christmas gift box with burgundy velvet ribbon and antique gold wax seal',
@@ -211,55 +220,56 @@ export const GIFTS: GiftItem[] = [
   {
     id: 3,
     slug: 'eyes-and-expressions',
+    theme: 'gold',
     photo: SCENE_ASSETS.giftGold,
     photoAlt: {
       en: 'Champagne gold metallic silk gift box tied with dark espresso satin bow',
       ne: 'गाढा खैरो साटिन रिबन बाँधिएको सुनौलो सिल्क उपहार बाकस',
     },
     kicker: {
-      en: 'Gift Three · Centerpiece',
+      en: 'Gift Three · Personal Tribute',
       ne: 'तेस्रो उपहार · विशेष समर्पण',
     },
     title: {
-      en: 'Eyes & Expressions',
-      ne: 'आँखा र अभिव्यक्ति',
+      en: 'Your Eyes, Hair & Voice',
+      ne: 'आँखा, कपाल र तिम्रो बोली',
     },
     subtitle: {
-      en: 'Genuine observations, a quiet letter, and an original poem.',
-      ne: 'केही साँचा अवलोकन, एउटा चिठी र एउटा मौलिक कविता।',
+      en: 'Quiet, honest details that stay with me long after we speak.',
+      ne: 'कुरा सकिएपछि पनि लामो समय मनमा बसिरहने केही साँचा र सुन्दर कुराहरू।',
     },
     slides: [
       {
         kind: 'eyes-letter',
         heading: {
-          en: 'Your Eyes While Speaking',
-          ne: 'बोल्दाका तिम्रा आँखा',
+          en: 'Your Eyes & Natural Expressions',
+          ne: 'तिम्रा आँखा र स्वाभाविक अभिव्यक्ति',
         },
         paragraphs: {
           en: [
-            'If I had to pause and name the quiet details that stay with me the longest, it would begin with your eyes — their calm shape, their depth, and the effortless beauty they hold without ever trying.',
-            'I especially love the way you look straight at me while speaking. Your expressions shift so naturally from thought to warmth, making every sentence feel genuinely present.',
+            'If I pause to name the details that stay with me the longest, it always begins with your eyes — their lovely, unique shape, their quiet depth, and the effortless beauty they hold.',
+            'I truly admire the way you look straight at me while talking. Your expressions and natural gestures shift so gracefully from thought to warmth, turning even simple conversations into something genuinely memorable.',
           ],
           ne: [
-            'यदि मलाई सबैभन्दा लामो समय मनमा बसिरहने शान्त कुराहरू सम्झन भनियो भने, सुरुवात तिम्रा आँखाबाटै हुन्छ — तिनको सुन्दर आकार, गहिराइ र बिना बनावटको सहज सौन्दर्य।',
-            'कुरा गर्दा तिमीले जसरी सिधै हेर्दै बोल्छ्यौ, त्यो मलाई विशेष मन पर्छ। तिम्रा अभिव्यक्तिहरू सोच र न्यानोपनबीच यति स्वाभाविक रूपमा बदलिन्छन् कि हरेक वाक्य साँचो र जीवन्त लाग्छ।',
+            'यदि मलाई सबैभन्दा लामो समय मनमा बसिरहने कुराहरू सम्झन भनियो भने, सुरुवात सधैँ तिम्रा आँखाबाटै हुन्छ — तिनको सुन्दर अनि पृथक आकार, शान्त गहिराइ र बिना बनावटको सहज सौन्दर्य।',
+            'कुरा गर्दा तिमीले जसरी मतिर सिधै हेर्दै बोल्छ्यौ, त्यो मलाई साँच्चिकै मन पर्छ। तिम्रा प्यारा अभिव्यक्ति र स्वाभाविक भावभङ्गीहरू सोच र न्यानोपनबीच यति सहज रूपमा बदलिन्छन् कि साधारण कुराकानी पनि विशेष बनिदिन्छ।',
           ],
         },
       },
       {
         kind: 'prose',
         heading: {
-          en: 'Front Grace & Voice',
-          ne: 'सरल सौन्दर्य र बोली',
+          en: 'Your Front Hair & Clear Nepali Voice',
+          ne: 'अगाडिको लहराएको कपाल र तिम्रो नेपाली बोली',
         },
         paragraphs: {
           en: [
-            'When you look from the front, there is a serene symmetry to your face — framed by your straight hair and that softly wavy, gently curled section in front that catches the light in the nicest way.',
-            'And though you speak English gracefully as well, it is the clarity and sweetness of your Nepali speech when you talk to me that lingers most — calm, clear, and unmistakably warm.',
+            'From the front, your face carries such serene grace — framed by your mostly straight hair and that softly curly, gently wavy section right in front. It catches the light beautifully and makes your front hairstyle feel unmistakably yours.',
+            'And while every conversation with you is lovely, it is the way you speak Nepali with me that lingers deepest — your clear, distinct, natural Nepali voice carries a warmth and charm that feels calm, genuine, and uniquely special.',
           ],
           ne: [
-            'अगाडिबाट हेर्दा तिम्रो मुहारमा एउटा अद्भुत शान्त सन्तुलन देखिन्छ — सिधा कपाल अनि अगाडिपट्टिको हल्का लहराएको र घुम्रिएको त्यो सानो भागले झन् सुन्दर बनाइदिन्छ।',
-            'तिमी अङ्ग्रेजी पनि निकै राम्रोसँग बोल्छ्यौ, तर मसँग कुरा गर्दा तिम्रो नेपाली बोलीमा जुन स्पष्टता र मिठास सुनिन्छ, त्यो सबैभन्दा बढी मनमा रहिरहन्छ — शान्त, सफा र न्यानो।',
+            'अगाडिबाट हेर्दा तिम्रो मुहारमा एउटा अद्भुत शान्त सौन्दर्य देखिन्छ — धेरैजसो सिधा कपाल अनि अगाडिपट्टिको त्यो हल्का घुम्रिएको र लहराएको भागले तिम्रो अगाडिको हेयरस्टाइललाई झन् खास र सुन्दर बनाइदिन्छ।',
+            'अनि तिमीले मसँग जसरी नेपाली बोल्छ्यौ, त्यो नै मनमा सबैभन्दा गहिरो गरी बसिरहन्छ — तिम्रो सफा, स्पष्ट र स्वाभाविक नेपाली आवाजमा एउटा छुट्टै मिठास, शान्ति र आत्मीयता महसुस हुन्छ।',
           ],
         },
       },
@@ -317,6 +327,7 @@ export const GIFTS: GiftItem[] = [
   {
     id: 4,
     slug: 'poetry-collection',
+    theme: 'emerald',
     photo: SCENE_ASSETS.giftEmerald,
     photoAlt: {
       en: 'Deep emerald velvet gift box tied with antique gold ribbon beside soft Christmas bokeh',
@@ -415,33 +426,34 @@ export const GIFTS: GiftItem[] = [
   {
     id: 5,
     slug: 'coffee-invitation',
+    theme: 'espresso',
     photo: SCENE_ASSETS.giftIvory,
     photoAlt: {
       en: 'Warm ivory cotton parchment gift box tied with mocha-gold satin ribbon and bronze wax seal',
       ne: 'मोका-सुनौलो रिबन र काँसाको छाप भएको क्रिम पार्चमेन्ट उपहार बाकस',
     },
     kicker: {
-      en: 'Gift Five · Final Invitation',
-      ne: 'पाँचौँ उपहार · अन्तिम निमन्त्रणा',
+      en: 'Gift Five · Cozy Café Invitation',
+      ne: 'पाँचौँ उपहार · न्यानो कफी र चिया निमन्त्रणा',
     },
     title: {
-      en: 'A Sweet Coffee Invitation',
-      ne: 'एउटा मिठो कफी निमन्त्रणा',
+      en: 'A Warm Coffee & Tea Invitation',
+      ne: 'एक कप न्यानो कफी र चिया',
     },
     subtitle: {
-      en: 'No hurry, no pressure — just a warm moment.',
-      ne: 'कुनै हतार छैन, कुनै दबाब छैन — बस एउटा न्यानो पल।',
+      en: 'Steaming cups, soft light, no hurry — just a quiet winter moment.',
+      ne: 'तातो कप, मधुरो उज्यालो, कुनै हतार छैन — बस एउटा शान्त हिउँदे पल।',
     },
     slides: [
       {
         kind: 'coffee-art',
         heading: {
-          en: 'A Warm Cup Waiting',
-          ne: 'एक कप तातो कफी',
+          en: 'A Cozy Winter Table',
+          ne: 'न्यानो हिउँदे क्याफेको पल',
         },
         paragraphs: {
-          en: ['Swipe gently to read this invitation.'],
-          ne: ['यो निमन्त्रणा पढ्न बिस्तारै स्वाइप गर्नुहोस्।'],
+          en: ['Coffee or warm tea by candlelight — swipe gently to read this note.'],
+          ne: ['मैनबत्तीको उज्यालोमा तातो कफी वा चिया — यो निमन्त्रणा पढ्न बिस्तारै स्वाइप गर्नुहोस्।'],
         },
       },
       {

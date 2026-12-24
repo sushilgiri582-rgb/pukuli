@@ -16,6 +16,10 @@ export const SCENE_ASSETS = {
   planetRingedGiant: '/src/assets/images/planet_ringed_giant_1798120738535.jpg',
   planetCollisionBurst: '/src/assets/images/planet_collision_burst_1798120740689.jpg',
   festiveGarlandSwag: '/src/assets/images/festive_garland_swag_1798120738915.jpg',
+  villageLiving: '/src/assets/images/christmas_village_living_1798121377901.jpg',
+  cozyCoffeeTea: '/src/assets/images/cozy_coffee_tea_1798121375165.jpg',
+  outdoorVillageHero: '/src/assets/images/outdoor_village_hero_1798121855881.jpg',
+  outdoorVillageGarden: '/src/assets/images/outdoor_village_garden_1798121855804.jpg',
 } as const;
 
 export const TIMELINE_MARKERS = {

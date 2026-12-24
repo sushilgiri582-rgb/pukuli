@@ -27,12 +27,12 @@ export function VerticalGiftGallery({
       aria-label="Christmas Gifts"
       className="relative z-10 w-full px-6 sm:px-10 lg:px-16 pb-28 pt-10"
     >
-      {/* Subtle dark atmospheric gradient fading smoothly down from the glowing cottage hero */}
+      {/* Smooth deep winter twilight gradient continuing naturally from the outdoor village gardens */}
       <div
         className="absolute inset-0 -z-10 pointer-events-none"
         style={{
           background:
-            'linear-gradient(180deg, rgba(8,5,3,0.18) 0%, rgba(8,5,3,0.88) 12%, rgba(6,4,3,0.95) 100%)',
+            'linear-gradient(180deg, rgba(7,12,22,0.9) 0%, rgba(7,10,18,0.94) 18%, rgba(6,8,15,0.97) 100%)',
         }}
         aria-hidden="true"
       />
@@ -58,7 +58,7 @@ export function VerticalGiftGallery({
                     type="button"
                     onClick={() => onOpenGift(gift.id)}
                     aria-label={`${UI_COPY.openGift[language]} — ${gift.title[language]}`}
-                    className="group relative block w-full overflow-hidden rounded-sm border border-[#C9A96E]/22 bg-[#090604] shadow-[0_28px_72px_rgba(0,0,0,0.68)] cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#C9A96E] transition-[border-color,box-shadow] duration-500 hover:border-[#E2BE7C]/55 hover:shadow-[0_32px_84px_rgba(0,0,0,0.78)]"
+                    className="group relative block w-full overflow-hidden rounded-2xl border border-[#C9A96E]/26 bg-[#090604] shadow-[0_28px_72px_rgba(0,0,0,0.68)] cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#C9A96E] transition-[border-color,box-shadow] duration-500 hover:border-[#E2BE7C]/60 hover:shadow-[0_32px_84px_rgba(0,0,0,0.78)]"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden">
                       <img
