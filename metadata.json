@@ -1,0 +1,6 @@
+{
+  "name": "Swostika — Christmas 2026",
+  "description": "A magical, photorealistic, cinematic Christmas experience dedicated to Swostika Giri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

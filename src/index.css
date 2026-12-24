@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #030407;
+    font-family: "DM Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  }
+
+  .font-display-en {
+    font-family: "Cormorant Garamond", Georgia, serif;
+  }
+
+  .font-display-ne {
+    font-family: "Noto Serif Devanagari", "Cormorant Garamond", serif;
+  }
+
+  .font-body-en {
+    font-family: "DM Sans", system-ui, sans-serif;
+  }
+
+  .font-body-ne {
+    font-family: "Noto Sans Devanagari", "DM Sans", sans-serif;
+  }
+}
+
+@keyframes bulbTwinkleA {
+  0%, 100% { opacity: 0.96; transform: translate(-50%, -50%) scale(1); }
+  22% { opacity: 0.35; transform: translate(-50%, -50%) scale(0.84); }
+  48% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+  74% { opacity: 0.22; transform: translate(-50%, -50%) scale(0.78); }
+  88% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.98); }
+}
+
+@keyframes bulbTwinkleB {
+  0%, 100% { opacity: 0.28; transform: translate(-50%, -50%) scale(0.82); }
+  18% { opacity: 0.94; transform: translate(-50%, -50%) scale(1.08); }
+  37% { opacity: 0.42; transform: translate(-50%, -50%) scale(0.9); }
+  63% { opacity: 1; transform: translate(-50%, -50%) scale(1.16); }
+  82% { opacity: 0.14; transform: translate(-50%, -50%) scale(0.72); }
+}
+
+@keyframes bulbTwinkleC {
+  0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.94); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1.14); }
+  31% { opacity: 0.08; transform: translate(-50%, -50%) scale(0.68); }
+  44% { opacity: 0.92; transform: translate(-50%, -50%) scale(1.06); }
+  69% { opacity: 0.48; transform: translate(-50%, -50%) scale(0.88); }
+  86% { opacity: 0.98; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+@keyframes hearthGlow {
+  0%, 100% { opacity: 0.62; transform: translate(-50%, -50%) scale(1); }
+  25% { opacity: 0.78; transform: translate(-50%, -50%) scale(1.05); }
+  52% { opacity: 0.54; transform: translate(-50%, -50%) scale(0.97); }
+  78% { opacity: 0.84; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+@keyframes candleFlicker {
+  0%, 100% { opacity: 0.9; transform: translate(-50%, -50%) scaleY(1) scaleX(1); }
+  30% { opacity: 0.72; transform: translate(-50%, -50%) scaleY(0.92) scaleX(1.06); }
+  58% { opacity: 1; transform: translate(-50%, -50%) scaleY(1.09) scaleX(0.94); }
+  80% { opacity: 0.78; transform: translate(-50%, -50%) scaleY(0.95) scaleX(1.04); }
+}
+
+@keyframes steamRise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) translateX(0px) scaleX(0.92);
+  }
+  28% {
+    opacity: 0.62;
+  }
+  65% {
+    opacity: 0.36;
+    transform: translateY(-22px) translateX(5px) scaleX(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) translateX(-4px) scaleX(1.32);
+  }
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes windowSnowDrift {
+  0% {
+    transform: translateY(-6%) translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(108%) translateX(18px);
+    opacity: 0;
+  }
+}
+
+.animate-hearth {
+  animation: hearthGlow 3.7s ease-in-out infinite;
+}
+
+.animate-candle {
+  animation: candleFlicker 2.1s ease-in-out infinite;
+}
+
+.animate-card-reveal {
+  animation: cardReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-steam-1 {
+  animation: steamRise 4.2s ease-in-out infinite;
+}
+
+.animate-steam-2 {
+  animation: steamRise 4.8s ease-in-out infinite 1.4s;
+}
+
+.animate-steam-3 {
+  animation: steamRise 4.5s ease-in-out infinite 2.6s;
+}
+
+/* Gentle custom scroll inside long gift cards (mobile) */
+.gift-card-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.gift-card-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.gift-card-scroll::-webkit-scrollbar-thumb {
+  background: rgba(201, 169, 110, 0.28);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hearth,
+  .animate-candle,
+  .animate-steam-1,
+  .animate-steam-2,
+  .animate-steam-3 {
+    animation: none !important;
+  }
+  .bulb-light {
+    animation: none !important;
+    opacity: 0.85 !important;
+  }
+  .window-flake {
+    animation: none !important;
+    opacity: 0.3 !important;
+  }
+  .animate-card-reveal {
+    animation: none !important;
+  }
+}
