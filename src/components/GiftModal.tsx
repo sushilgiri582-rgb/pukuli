@@ -3,10 +3,14 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { GiftItem, GiftTheme, Language, UI_COPY } from '../data/gifts';
 import { CoffeeIllustration } from './CoffeeIllustration';
 import { EyesMotif } from './EyesMotif';
+import { GiftOpeningBurst } from './GiftOpeningBurst';
 
 interface GiftModalProps {
   gift: GiftItem | null;
   language: Language;
+  burstKey: number;
+  ambientEnabled: boolean;
+  reducedMotion: boolean;
   onClose: () => void;
   onSlideChange?: () => void;
 }
@@ -78,7 +82,15 @@ function BotanicalCorner({ color, className }: { color: string; className: strin
  * Redesigned rounded, warm, layered gift interior with delicate floral flourishes,
  * distinct theme accents per gift, and isolated horizontal touch swiping.
  */
-export function GiftModal({ gift, language, onClose, onSlideChange }: GiftModalProps) {
+export function GiftModal({
+  gift,
+  language,
+  burstKey,
+  ambientEnabled,
+  reducedMotion,
+  onClose,
+  onSlideChange,
+}: GiftModalProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
 
@@ -157,8 +169,15 @@ export function GiftModal({ gift, language, onClose, onSlideChange }: GiftModalP
         className="absolute inset-0 bg-[#050303]/80 backdrop-blur-[3px] cursor-pointer"
       />
 
+      {/* Celebratory layered burst of petals, pine leaves, hearts & sparkles around the gift card */}
+      <GiftOpeningBurst
+        burstKey={burstKey}
+        active={ambientEnabled}
+        reducedMotion={reducedMotion}
+      />
+
       <article
-        className="animate-card-reveal relative w-full max-w-[680px] max-h-[90vh] flex flex-col rounded-[28px] shadow-[0_38px_110px_rgba(0,0,0,0.88)] overflow-hidden"
+        className="animate-card-reveal relative z-[2] w-full max-w-[680px] max-h-[90vh] flex flex-col rounded-[28px] shadow-[0_38px_110px_rgba(0,0,0,0.88)] overflow-hidden"
         style={{
           background: palette.shell,
           border: `1px solid ${palette.border}`,

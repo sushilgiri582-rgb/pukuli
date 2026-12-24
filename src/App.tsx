@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { CinematicAudioEngine, loadSoundPreference } from './audio/cinematicAudio';
+import { AmbientChristmasAtmosphere } from './components/AmbientChristmasAtmosphere';
 import { BigBangTransition } from './components/BigBangTransition';
 import { ChristmasSceneCanvas } from './components/ChristmasSceneCanvas';
 import { CottageLightsOverlay } from './components/CottageLightsOverlay';
+import { DeveloperSection } from './components/DeveloperSection';
 import { GiftModal } from './components/GiftModal';
 import { LivingVillageSection } from './components/LivingVillageSection';
 import { UniverseCollisionLayer } from './components/UniverseCollisionLayer';
@@ -44,6 +46,8 @@ export default function App() {
   const [progressUI, setProgressUI] = useState(0);
   const [galleryUnlocked, setGalleryUnlocked] = useState(false);
   const [selectedGiftId, setSelectedGiftId] = useState<number | null>(null);
+  const [giftBurstKey, setGiftBurstKey] = useState(0);
+  const [ambientEnabled, setAmbientEnabled] = useState(true);
   const [openedGiftIds, setOpenedGiftIds] = useState<Set<number>>(() => new Set());
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -202,6 +206,7 @@ export default function App() {
   const handleOpenGift = useCallback((giftId: number) => {
     audioRef.current?.unlock();
     audioRef.current?.playGiftOpen(giftId);
+    setGiftBurstKey((k) => k + 1);
     setSelectedGiftId(giftId);
     setOpenedGiftIds((prev) => {
       const next = new Set(prev);
@@ -462,6 +467,29 @@ export default function App() {
         </nav>
       )}
 
+      {/* Continuous website-wide petals, pine leaves, snow, golden sparkles & occasional hearts */}
+      <AmbientChristmasAtmosphere
+        active={showInnerChrome && ambientEnabled}
+        reducedMotion={reducedMotion}
+      />
+
+      {/* Discreet bottom-left toggle for decorative petals & sparkles */}
+      {showInnerChrome && selectedGiftId === null && !reducedMotion && (
+        <button
+          type="button"
+          onClick={() => setAmbientEnabled((v) => !v)}
+          aria-label={ambientEnabled ? 'Pause floating decorations' : 'Enable floating decorations'}
+          title={ambientEnabled ? 'Pause floating decorations' : 'Enable floating decorations'}
+          className={`fixed bottom-5 left-5 z-30 w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-[4px] border transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#C9A96E] ${
+            ambientEnabled
+              ? 'bg-black/30 border-[#C9A96E]/30 text-[#F2D598] hover:text-[#FFF8EC]'
+              : 'bg-black/22 border-white/15 text-[#D8C7AE]/55 hover:text-[#F5E9D6]'
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+        </button>
+      )}
+
       {/* Subtle icon-only replay button */}
       {showInnerChrome && selectedGiftId === null && (
         <button
@@ -564,12 +592,18 @@ export default function App() {
             onOpenGift={handleOpenGift}
           />
         )}
+
+        {/* Elegant floral Developer section near the end */}
+        {galleryUnlocked && <DeveloperSection language={language} />}
       </div>
 
-      {/* Independent rounded gift modal with smooth horizontal side-by-side swipe & synchronized audio */}
+      {/* Independent rounded gift modal with layered opening burst & smooth horizontal swipe */}
       <GiftModal
         gift={selectedGift}
         language={language}
+        burstKey={giftBurstKey}
+        ambientEnabled={ambientEnabled}
+        reducedMotion={reducedMotion}
         onClose={handleCloseGift}
         onSlideChange={handleGiftSlideChange}
       />
